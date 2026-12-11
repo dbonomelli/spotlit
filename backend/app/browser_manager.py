@@ -39,6 +39,8 @@ def parse_launch(msg: dict[str, Any], default_channels: list[str]) -> tuple[str,
         url = (msg.get("url") or "").strip()
         targets = [LaunchTarget(side=chr(65 + i), channel=c, url=url) for i, c in enumerate(default_channels)]
     expected = {"single": 1, "compare": 2}.get(mode)
+    if len(targets) > len(BROWSER_CATALOG):
+        raise ValueError(f"At most {len(BROWSER_CATALOG)} browsers can be launched")
     if not targets or (expected and len(targets) != expected) or len({t.side for t in targets}) != len(targets):
         raise ValueError(f"{mode} mode needs {expected or 'at least one'} browser target(s)")
     for t in targets:

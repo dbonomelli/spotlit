@@ -37,6 +37,7 @@ def test_single_mode_takes_one_browser():
         {"mode": "compare", "targets": [{"side": "A", "channel": "chrome", "url": "u"}, {"side": "B", "channel": "chrome"}]},
         {"mode": "single", "targets": [{"side": "A", "channel": "firefox", "url": "u"}]},
         {"mode": "compare", "targets": [{"side": "A", "channel": "chrome", "url": "u"}] * 2},
+        {"targets": [{"side": chr(65 + i), "channel": "chrome", "url": "u"} for i in range(4)]},
     ],
 )
 def test_invalid_launch_is_rejected(msg):
