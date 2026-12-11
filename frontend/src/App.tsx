@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Radio } from 'lucide-react';
 import BrowserViewport from './components/BrowserViewport';
 import ControlHeader from './components/ControlHeader';
@@ -104,6 +104,19 @@ export default function App() {
 
   const { connected, status, send } = useDemoSocket(onMessage);
   live.current = { steps, currentIndex, mode: status.mode };
+
+  // After a page reload, show the mode and browsers of the session that is already running.
+  const browserA = status.browsers.find((b) => b.side === 'A')?.channel;
+  const browserB = status.browsers.find((b) => b.side === 'B')?.channel;
+  useEffect(() => {
+    if (!status.launched) return;
+    setSession((prev) => ({
+      ...prev,
+      mode: status.mode,
+      browserA: (browserA as SessionConfig['browserA']) ?? prev.browserA,
+      browserB: (browserB as SessionConfig['browserB']) ?? prev.browserB,
+    }));
+  }, [status.launched, status.mode, browserA, browserB]);
   const compare = status.launched ? status.mode === 'compare' : session.mode === 'compare';
   const vars = variablesToRecord(variables);
 
