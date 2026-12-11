@@ -3,6 +3,9 @@ services:
     build: ./backend
     platform: linux/amd64
     shm_size: "2gb"
+    # Lets the demo browsers reach apps on the host at http://host.docker.internal:<port>.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       SCREEN_WIDTH: ${SCREEN_WIDTH:-1920}
       SCREEN_HEIGHT: ${SCREEN_HEIGHT:-1080}

@@ -35,6 +35,8 @@ Both apps run the same steps at the same time. The two apps usually have differe
 
 While picking in Compare mode, a click in app A adds a step. A click in app B sets the App B selector of the step you just picked in app A. If you have since selected another step by clicking its number, the click sets that step's App B selector instead.
 
+The URL fields accept any page. The browsers run inside Docker, so `localhost` means the container. To demo an app running on your machine, use `http://host.docker.internal:<port>`.
+
 > The image installs Google Chrome and Microsoft Edge, which ship for `linux/amd64` only. On Apple Silicon, Docker runs them under emulation, which is slower.
 
 ## Ports
