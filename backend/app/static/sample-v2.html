@@ -26,7 +26,7 @@
   <div class="card">
     <h1>Create enterprise account</h1>
     <p class="sub">Modernized sample bundled with Spotlit for trying Compare mode against <code>/sample</code>.</p>
-    <div id="wizard">
+    <form id="wizard">
       <label class="field"><span>Organization</span><input id="org-name" placeholder="Organization name" /></label>
       <div class="grid">
         <label class="field"><span>Primary contact</span><input id="contact" placeholder="Full name" /></label>
@@ -43,12 +43,13 @@
         </label>
         <label class="field"><span>Licenses</span><input id="licenses" type="number" min="1" placeholder="50" /></label>
       </div>
-      <div class="actions"><button type="button" id="create-btn">Create account</button></div>
-    </div>
+      <div class="actions"><button type="submit" id="create-btn">Create account</button></div>
+    </form>
     <div id="confirmation" role="status"></div>
   </div>
   <script>
-    document.getElementById('create-btn').addEventListener('click', () => {
+    document.getElementById('wizard').addEventListener('submit', (e) => {
+      e.preventDefault();
       const v = (id) => document.getElementById(id).value;
       const box = document.getElementById('confirmation');
       box.style.display = 'block';
