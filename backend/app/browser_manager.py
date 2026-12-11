@@ -245,7 +245,6 @@ class BrowserManager:
                 await locator.click(timeout=self.step_timeout_ms)
             elif step.action == "select":
                 await locator.select_option(step.value, timeout=self.step_timeout_ms)
-                await locator.evaluate(dom_scripts.DISPATCH_INPUT_EVENTS_JS)
 
         return await self._for_each(run)
 
