@@ -235,7 +235,11 @@ class BrowserManager:
 
             if step.action == "type":
                 await locator.fill("", timeout=self.step_timeout_ms)
-                await locator.press_sequentially(step.value, delay=step.typingDelayMs, timeout=0)
+                await locator.focus(timeout=self.step_timeout_ms)
+                # Type one character per call so cancelling (Stop) halts typing immediately.
+                for char in step.value:
+                    await page.keyboard.type(char)
+                    await asyncio.sleep(step.typingDelayMs / 1000)
                 await locator.evaluate(dom_scripts.DISPATCH_INPUT_EVENTS_JS)
             elif step.action == "click":
                 await locator.click(timeout=self.step_timeout_ms)
