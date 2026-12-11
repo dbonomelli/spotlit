@@ -117,6 +117,8 @@ export default function App() {
   const browserB = status.browsers.find((b) => b.side === 'B')?.channel;
   useEffect(() => {
     if (!status.launched) return;
+    // Cross-browser always uses the fixed pair; don't overwrite the Compare/Single choices with it.
+    if (status.mode === 'cross') return setSession((prev) => ({ ...prev, mode: 'cross' }));
     setSession((prev) => ({
       ...prev,
       mode: status.mode,
