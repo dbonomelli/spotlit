@@ -164,7 +164,19 @@ class BrowserManager:
             self._watch_page(page)
         if not context.pages:
             await context.new_page()
+        await self._place_window(context, x, width)
         return session
+
+    async def _place_window(self, context: BrowserContext, x: int, width: int) -> None:
+        # The window manager ignores --window-position, so set the bounds through CDP.
+        try:
+            cdp = await context.new_cdp_session(context.pages[0])
+            window = await cdp.send("Browser.getWindowForTarget")
+            bounds = {"left": x, "top": 0, "width": width, "height": self.screen_height}
+            await cdp.send("Browser.setWindowBounds", {"windowId": window["windowId"], "bounds": bounds})
+            await cdp.detach()
+        except Exception as exc:  # noqa: BLE001 - placement is cosmetic
+            log.warning("Could not place window at x=%s: %s", x, exc)
 
     def _watch_page(self, page: Page) -> None:
         async def on_load(_: Any = None) -> None:
