@@ -6,10 +6,14 @@ import StepList from './components/StepList';
 import VariablesBar from './components/VariablesBar';
 import { useDemoSocket } from './hooks/useDemoSocket';
 import {
+  DEFAULT_SESSION,
   downloadJson,
+  launchTargets,
+  navigateUrls,
   newStep,
   parseScript,
   recordToVariables,
+  sessionFromScript,
   slugify,
   stepFromPick,
   toScript,
@@ -17,7 +21,7 @@ import {
   variablesToRecord,
   withOrder,
 } from './lib/demo';
-import type { DemoStep, LogEntry, LogLevel, ServerMessage, StepRunState, Variable } from './types/demo';
+import type { DemoStep, LogEntry, LogLevel, ServerMessage, SessionConfig, StepRunState, Variable } from './types/demo';
 
 const LOG_COLORS: Record<LogLevel, string> = {
   info: 'text-slate-400',
@@ -28,7 +32,7 @@ const LOG_COLORS: Record<LogLevel, string> = {
 
 export default function App() {
   const [demoName, setDemoName] = useState('Untitled demo');
-  const [targetUrl, setTargetUrl] = useState('http://localhost:8000/sample');
+  const [session, setSession] = useState<SessionConfig>(DEFAULT_SESSION);
   const [variables, setVariables] = useState<Variable[]>([{ id: uid(), key: 'company_name', value: 'Acme Corp' }]);
   const [steps, setStepsState] = useState<DemoStep[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -36,6 +40,9 @@ export default function App() {
   const [autoplayDelayMs, setAutoplayDelayMs] = useState(1500);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const logId = useRef(0);
+  // Compare mode: an app B pick fills `selectorB` of the last app A pick, else of the selected step.
+  const lastPickedId = useRef<string | null>(null);
+  const live = useRef({ steps, currentIndex, mode: DEFAULT_SESSION.mode });
 
   const setSteps = useCallback((next: DemoStep[] | ((prev: DemoStep[]) => DemoStep[])) => {
     setStepsState((prev) => withOrder(typeof next === 'function' ? next(prev) : next));
@@ -51,7 +58,21 @@ export default function App() {
     (msg: ServerMessage) => {
       switch (msg.type) {
         case 'element_picked': {
+          const { steps: current, currentIndex: index, mode } = live.current;
+          if (mode === 'compare' && msg.side === 'B') {
+            const target = current.find((s) => s.id === lastPickedId.current) ?? current[index];
+            if (target) {
+              setSteps((prev) => prev.map((s) => (s.id === target.id ? { ...s, selectorB: msg.selector } : s)));
+              addLog('success', `App B selector for step ${target.order}: ${msg.selector}`);
+            } else {
+              const step = { ...stepFromPick(msg.selector, msg.meta), selector: '', selectorB: msg.selector };
+              setSteps((prev) => [...prev, step]);
+              addLog('warning', `Added a step with only an app B selector (${msg.selector}); pick it in app A too.`);
+            }
+            break;
+          }
           const step = stepFromPick(msg.selector, msg.meta);
+          lastPickedId.current = step.id;
           setSteps((prev) => [...prev, step]);
           addLog('success', `Captured ${msg.selector} from ${msg.browser}`);
           break;
@@ -82,6 +103,8 @@ export default function App() {
   );
 
   const { connected, status, send } = useDemoSocket(onMessage);
+  live.current = { steps, currentIndex, mode: status.mode };
+  const compare = status.launched ? status.mode === 'compare' : session.mode === 'compare';
   const vars = variablesToRecord(variables);
 
   const runStep = (index: number) => {
@@ -117,7 +140,7 @@ export default function App() {
     try {
       const script = parseScript(JSON.parse(await file.text()));
       setDemoName(script.name);
-      setTargetUrl(script.targetUrl);
+      setSession((prev) => sessionFromScript(script, prev));
       setVariables(recordToVariables(script.variables));
       setSteps(script.steps);
       setCurrentIndex(0);
@@ -129,7 +152,7 @@ export default function App() {
   };
 
   const exportFile = () => {
-    downloadJson(`${slugify(demoName)}.json`, toScript(demoName, targetUrl, variables, steps));
+    downloadJson(`${slugify(demoName)}.json`, toScript(demoName, session, variables, steps));
     addLog('info', `Exported ${steps.length} steps.`);
   };
 
@@ -158,15 +181,15 @@ export default function App() {
             <ControlHeader
               connected={connected}
               status={status}
-              targetUrl={targetUrl}
-              onTargetUrlChange={setTargetUrl}
+              session={session}
+              onSessionChange={setSession}
               currentIndex={currentIndex}
               stepCount={steps.length}
               autoplayDelayMs={autoplayDelayMs}
               onAutoplayDelayChange={setAutoplayDelayMs}
-              onLaunch={() => send({ type: 'launch', url: targetUrl })}
+              onLaunch={() => send({ type: 'launch', mode: session.mode, targets: launchTargets(session) })}
               onClose={() => send({ type: 'close' })}
-              onNavigate={() => send({ type: 'navigate', url: targetUrl })}
+              onNavigate={() => send({ type: 'navigate', urls: navigateUrls({ ...session, mode: status.mode }) })}
               onTogglePick={() => send({ type: 'pick_mode', enabled: !status.pickMode })}
               onNext={() => runStep(currentIndex)}
               onAutoplay={() =>
@@ -184,11 +207,15 @@ export default function App() {
               currentIndex={currentIndex}
               stepStates={stepStates}
               variables={vars}
+              compare={compare}
               canRun={connected && status.launched && !status.running && !status.autoplay}
               onChange={editSteps}
               onAdd={() => setSteps((prev) => [...prev, newStep({ label: `Step ${prev.length + 1}` })])}
               onRun={runStep}
-              onSelect={setCurrentIndex}
+              onSelect={(index) => {
+                lastPickedId.current = null;
+                setCurrentIndex(index);
+              }}
               onImport={importFile}
               onExport={exportFile}
             />
@@ -207,7 +234,7 @@ export default function App() {
         </aside>
 
         <main className="min-w-0 flex-1">
-          <BrowserViewport pickMode={status.pickMode} />
+          <BrowserViewport pickMode={status.pickMode} browsers={status.browsers} />
         </main>
       </div>
     </div>

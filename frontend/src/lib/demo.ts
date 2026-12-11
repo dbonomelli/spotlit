@@ -1,4 +1,14 @@
-import type { DemoScript, DemoStep, PickedElementMeta, StepAction, Variable } from '../types/demo';
+import type {
+  BrowserChannel,
+  DemoScript,
+  DemoStep,
+  LaunchMode,
+  LaunchTarget,
+  PickedElementMeta,
+  SessionConfig,
+  StepAction,
+  Variable,
+} from '../types/demo';
 
 export const STEP_ACTIONS: { value: StepAction; label: string }[] = [
   { value: 'type', label: 'Type' },
@@ -9,6 +19,41 @@ export const STEP_ACTIONS: { value: StepAction; label: string }[] = [
 ];
 
 export const DEFAULT_TYPING_DELAY_MS = 40;
+
+export const LAUNCH_MODES: { value: LaunchMode; label: string; hint: string }[] = [
+  { value: 'cross', label: 'Cross-browser', hint: 'One app in Chrome (left) and Edge (right)' },
+  { value: 'compare', label: 'Compare apps', hint: 'App A (left) vs app B (right), e.g. legacy vs modernized' },
+  { value: 'single', label: 'Single', hint: 'One app in one browser, full width' },
+];
+
+export const BROWSERS: { value: BrowserChannel; label: string }[] = [
+  { value: 'chrome', label: 'Chrome' },
+  { value: 'msedge', label: 'Edge' },
+];
+
+export const DEFAULT_SESSION: SessionConfig = {
+  mode: 'cross',
+  urlA: 'http://localhost:8000/sample',
+  urlB: 'http://localhost:8000/sample-v2',
+  browserA: 'chrome',
+  browserB: 'chrome',
+};
+
+export function launchTargets(cfg: SessionConfig): LaunchTarget[] {
+  if (cfg.mode === 'single') return [{ side: 'A', channel: cfg.browserA, url: cfg.urlA }];
+  if (cfg.mode === 'compare')
+    return [
+      { side: 'A', channel: cfg.browserA, url: cfg.urlA },
+      { side: 'B', channel: cfg.browserB, url: cfg.urlB },
+    ];
+  return [
+    { side: 'A', channel: 'chrome', url: cfg.urlA },
+    { side: 'B', channel: 'msedge', url: cfg.urlA },
+  ];
+}
+
+export const navigateUrls = (cfg: SessionConfig): Record<string, string> =>
+  cfg.mode === 'compare' ? { A: cfg.urlA, B: cfg.urlB } : { A: cfg.urlA };
 
 export const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -21,8 +66,10 @@ export function newStep(partial: Partial<DemoStep> = {}): DemoStep {
     order: 0,
     label: '',
     selector: '',
+    selectorB: '',
     action: 'highlight_only',
     value: '',
+    valueB: '',
     presenterNote: '',
     typingDelayMs: DEFAULT_TYPING_DELAY_MS,
     ...partial,
@@ -65,11 +112,14 @@ export function stepFromPick(selector: string, meta: PickedElementMeta): DemoSte
   });
 }
 
-export function toScript(name: string, targetUrl: string, vars: Variable[], steps: DemoStep[]): DemoScript {
+export function toScript(name: string, session: SessionConfig, vars: Variable[], steps: DemoStep[]): DemoScript {
   return {
     spotlitVersion: 1,
     name,
-    targetUrl,
+    targetUrl: session.urlA,
+    mode: session.mode,
+    targetUrlB: session.urlB,
+    browsers: { A: session.browserA, B: session.browserB },
     variables: variablesToRecord(vars),
     steps: withOrder(steps),
   };
@@ -98,8 +148,10 @@ export function parseScript(raw: unknown): DemoScript {
         order: Number.isFinite(Number(s.order)) ? Number(s.order) : i + 1,
         label: String(s.label ?? ''),
         selector: String(s.selector ?? ''),
+        selectorB: String(s.selectorB ?? ''),
         action,
         value: String(s.value ?? ''),
+        valueB: String(s.valueB ?? ''),
         presenterNote: String(s.presenterNote ?? ''),
         typingDelayMs: Number.isFinite(delay) && delay >= 0 ? delay : DEFAULT_TYPING_DELAY_MS,
       });
@@ -110,10 +162,30 @@ export function parseScript(raw: unknown): DemoScript {
     spotlitVersion: 1,
     name: typeof obj.name === 'string' ? obj.name : 'Untitled demo',
     targetUrl: typeof obj.targetUrl === 'string' ? obj.targetUrl : '',
+    mode: LAUNCH_MODES.some((m) => m.value === obj.mode) ? (obj.mode as LaunchMode) : undefined,
+    targetUrlB: typeof obj.targetUrlB === 'string' ? obj.targetUrlB : undefined,
+    browsers: parseBrowsers(obj.browsers),
     variables,
     steps: withOrder(steps),
   };
 }
+
+const isChannel = (v: unknown): v is BrowserChannel => BROWSERS.some((b) => b.value === v);
+
+function parseBrowsers(raw: unknown): DemoScript['browsers'] {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const { A, B } = raw as Record<string, unknown>;
+  return isChannel(A) && isChannel(B) ? { A, B } : undefined;
+}
+
+/** Session settings from an imported script; missing fields keep the current settings. */
+export const sessionFromScript = (script: DemoScript, current: SessionConfig): SessionConfig => ({
+  mode: script.mode ?? current.mode,
+  urlA: script.targetUrl || current.urlA,
+  urlB: script.targetUrlB ?? current.urlB,
+  browserA: script.browsers?.A ?? current.browserA,
+  browserB: script.browsers?.B ?? current.browserB,
+});
 
 export function downloadJson(filename: string, data: unknown) {
   const blob = new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' });

@@ -7,7 +7,11 @@ function vncUrl(): string {
   return '/novnc/vnc.html?autoconnect=true&resize=scale&reconnect=true&show_dot=true&path=novnc/websockify';
 }
 
-export default function BrowserViewport({ pickMode }: { pickMode: boolean }) {
+import type { BrowserInfo } from '../types/demo';
+
+const POSITIONS = ['left', 'right'];
+
+export default function BrowserViewport({ pickMode, browsers }: { pickMode: boolean; browsers: BrowserInfo[] }) {
   const [reloadKey, setReloadKey] = useState(0);
   const src = vncUrl();
 
@@ -15,10 +19,16 @@ export default function BrowserViewport({ pickMode }: { pickMode: boolean }) {
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2 border-b border-slate-800 px-3 py-2 text-xs text-slate-400">
         <span className="font-medium text-slate-300">Live browsers</span>
-        <span>Chrome (left) · Edge (right)</span>
+        {browsers.length > 0 && (
+          <span>
+            {browsers.length === 1
+              ? `${browsers[0].label} (full width)`
+              : browsers.map((b, i) => `${b.label} (${POSITIONS[i] ?? i + 1})`).join(' · ')}
+          </span>
+        )}
         {pickMode && (
           <span className="rounded-full bg-amber-500/20 px-2 py-0.5 font-medium text-amber-300">
-            Pick mode: click an element in either browser
+            Pick mode: click an element in a browser
           </span>
         )}
         <div className="ml-auto flex gap-1">

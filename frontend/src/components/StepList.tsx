@@ -23,6 +23,7 @@ interface Props {
   currentIndex: number;
   stepStates: Record<string, StepRunState>;
   variables: Record<string, string>;
+  compare: boolean;
   canRun: boolean;
   onChange: (steps: DemoStep[]) => void;
   onAdd: () => void;
@@ -39,7 +40,7 @@ const VALUE_PLACEHOLDER: Record<string, string> = {
 };
 
 export default function StepList(props: Props) {
-  const { steps, currentIndex, stepStates, variables } = props;
+  const { steps, currentIndex, stepStates, variables, compare } = props;
   const fileRef = useRef<HTMLInputElement>(null);
 
   const update = (id: string, patch: Partial<DemoStep>) =>
@@ -160,6 +161,18 @@ export default function StepList(props: Props) {
                 ) : (
                   <span />
                 )}
+                {compare && needsSelector && (
+                  <>
+                    <span className="self-center text-right text-[11px] font-medium text-violet-300">App B</span>
+                    <input
+                      className="input py-1 font-mono text-xs"
+                      value={step.selectorB}
+                      placeholder="Selector in app B (blank = same)"
+                      onChange={(e) => update(step.id, { selectorB: e.target.value })}
+                      aria-label={`Step ${index + 1} app B selector`}
+                    />
+                  </>
+                )}
               </div>
 
               {needsValue && (
@@ -175,6 +188,15 @@ export default function StepList(props: Props) {
                     <p className="mt-1 truncate text-[11px] text-slate-500">
                       → <span className="text-blue-300">{interpolate(step.value, variables)}</span>
                     </p>
+                  )}
+                  {compare && (
+                    <input
+                      className="input mt-2 py-1"
+                      value={step.valueB}
+                      placeholder={step.action === 'navigate' ? 'App B URL (blank = same)' : 'App B value (blank = same)'}
+                      onChange={(e) => update(step.id, { valueB: e.target.value })}
+                      aria-label={`Step ${index + 1} app B value`}
+                    />
                   )}
                 </div>
               )}

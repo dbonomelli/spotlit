@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Acme CRM 2.0 · New Enterprise Account</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, -apple-system, "Segoe UI", Roboto, sans-serif; background: #0b1020; color: #e2e8f0; }
+    nav { display: flex; align-items: center; gap: 12px; padding: 14px 28px; background: linear-gradient(90deg, #4f46e5, #7c3aed); font-weight: 700; }
+    nav small { font-weight: 500; opacity: .8; }
+    .card { max-width: 680px; margin: 36px auto; background: #111833; border: 1px solid #27304f; border-radius: 16px; padding: 28px; }
+    h1 { margin: 0 0 4px; font-size: 22px; }
+    .sub { margin: 0 0 20px; color: #94a3b8; }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+    .field span { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #a5b4fc; }
+    input, select { padding: 11px 13px; background: #0b1020; color: #e2e8f0; border: 1px solid #334155; border-radius: 10px; font-size: 15px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .actions { margin-top: 24px; display: flex; justify-content: flex-end; }
+    #create-btn { background: #22c55e; color: #052e16; border: 0; border-radius: 999px; padding: 12px 22px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    #confirmation { display: none; margin-top: 20px; padding: 14px; background: #052e16; border: 1px solid #22c55e; border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <nav>Acme CRM <small>2.0 · modernized</small></nav>
+  <div class="card">
+    <h1>Create enterprise account</h1>
+    <p class="sub">Modernized sample bundled with Spotlit for trying Compare mode against <code>/sample</code>.</p>
+    <div id="wizard">
+      <label class="field"><span>Organization</span><input id="org-name" placeholder="Organization name" /></label>
+      <div class="grid">
+        <label class="field"><span>Primary contact</span><input id="contact" placeholder="Full name" /></label>
+        <label class="field"><span>Email</span><input id="work-email" type="email" placeholder="name@company.com" /></label>
+      </div>
+      <div class="grid">
+        <label class="field"><span>Tier</span>
+          <select id="tier">
+            <option value="">Select tier</option>
+            <option value="starter">Starter</option>
+            <option value="growth">Growth</option>
+            <option value="enterprise">Enterprise</option>
+          </select>
+        </label>
+        <label class="field"><span>Licenses</span><input id="licenses" type="number" min="1" placeholder="50" /></label>
+      </div>
+      <div class="actions"><button type="button" id="create-btn">Create account</button></div>
+    </div>
+    <div id="confirmation" role="status"></div>
+  </div>
+  <script>
+    document.getElementById('create-btn').addEventListener('click', () => {
+      const v = (id) => document.getElementById(id).value;
+      const box = document.getElementById('confirmation');
+      box.style.display = 'block';
+      box.textContent = `Account created for ${v('org-name') || '—'} (${v('tier') || 'no tier'}, ${v('licenses') || 0} licenses). Contact: ${v('contact') || '—'} <${v('work-email') || '—'}>`;
+    });
+  </script>
+</body>
+</html>

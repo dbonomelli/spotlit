@@ -13,10 +13,18 @@ class Step(BaseModel):
     order: int = 0
     label: str = ""
     selector: str = ""
+    selectorB: str = ""
     action: StepAction = "highlight_only"
     value: str = ""
+    valueB: str = ""
     presenterNote: str = ""
     typingDelayMs: int = Field(default=40, ge=0, le=2000)
+
+
+class LaunchTarget(BaseModel):
+    side: str = Field(pattern=r"^[A-Z]$")
+    channel: str
+    url: str = ""
 
 
 def interpolate(text: str, variables: dict[str, str]) -> str:
@@ -31,5 +39,7 @@ def resolve_step(step: Step, variables: dict[str, str]) -> Step:
             "value": interpolate(step.value, variables),
             "presenterNote": interpolate(step.presenterNote, variables),
             "selector": interpolate(step.selector, variables),
+            "valueB": interpolate(step.valueB, variables),
+            "selectorB": interpolate(step.selectorB, variables),
         }
     )

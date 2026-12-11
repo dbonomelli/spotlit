@@ -4,6 +4,7 @@ import type { ClientMessage, ServerMessage, ServerStatus } from '../types/demo';
 const INITIAL_STATUS: ServerStatus = {
   launched: false,
   pickMode: false,
+  mode: 'cross',
   browsers: [],
   running: false,
   runningIndex: null,

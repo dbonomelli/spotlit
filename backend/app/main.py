@@ -9,7 +9,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from pydantic import ValidationError
 
-from .browser_manager import BrowserManager
+from .browser_manager import BROWSER_CATALOG, BrowserManager, parse_launch
 from .models import Step, resolve_step
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -87,9 +87,14 @@ class DemoController:
 
         async with self.browsers.lock:
             if kind == "launch":
-                url = (msg.get("url") or "").strip()
-                await self.log(f"Launching {', '.join(self.browsers.channels)}…")
-                results = await self.browsers.launch(url)
+                try:
+                    mode, targets = parse_launch(msg, self.browsers.channels)
+                except ValueError as exc:
+                    await self.log(str(exc), "error")
+                    await self.send_status()
+                    return
+                await self.log(f"Launching {', '.join(BROWSER_CATALOG[t.channel] for t in targets)} ({mode})…")
+                results = await self.browsers.launch(mode, targets)
                 if await self.report("Launch", results):
                     await self.log("Browsers ready.", "success")
             elif kind == "close":
@@ -98,7 +103,12 @@ class DemoController:
             elif not self.browsers.launched:
                 await self.log("Launch the browsers first.", "warning")
             elif kind == "navigate":
-                await self.report("Navigate", await self.browsers.navigate((msg.get("url") or "").strip()))
+                urls = msg.get("urls") or {}
+                fallback = (msg.get("url") or "").strip()
+                await self.report(
+                    "Navigate",
+                    await self.browsers.navigate({str(k): str(v).strip() for k, v in urls.items()} or {"A": fallback}),
+                )
             elif kind == "pick_mode":
                 enabled = bool(msg.get("enabled"))
                 await self.report("Pick mode", await self.browsers.set_pick_mode(enabled))
@@ -201,6 +211,11 @@ async def health() -> dict[str, Any]:
 @app.get("/sample")
 async def sample_page() -> FileResponse:
     return FileResponse(STATIC_DIR / "sample.html")
+
+
+@app.get("/sample-v2")
+async def sample_v2_page() -> FileResponse:
+    return FileResponse(STATIC_DIR / "sample-v2.html")
 
 
 @app.websocket("/ws")

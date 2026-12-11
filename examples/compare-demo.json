@@ -1,0 +1,104 @@
+{
+  "spotlitVersion": 1,
+  "name": "Acme CRM legacy vs 2.0",
+  "targetUrl": "http://localhost:8000/sample",
+  "variables": {
+    "company_name": "Acme Corp",
+    "contact_name": "Jordan Lee",
+    "contact_email": "jordan.lee@acme.example",
+    "plan": "enterprise",
+    "seats": "250"
+  },
+  "steps": [
+    {
+      "id": "step-company",
+      "order": 1,
+      "label": "Enter Enterprise Account Name",
+      "selector": "[data-testid=\"company-name\"]",
+      "action": "type",
+      "value": "{{company_name}}",
+      "presenterNote": "Start with the customer's legal entity name.",
+      "typingDelayMs": 60,
+      "selectorB": "#org-name",
+      "valueB": ""
+    },
+    {
+      "id": "step-contact",
+      "order": 2,
+      "label": "Add the primary contact",
+      "selector": "#contact",
+      "action": "type",
+      "value": "{{contact_name}}",
+      "presenterNote": "",
+      "typingDelayMs": 40,
+      "selectorB": "",
+      "valueB": ""
+    },
+    {
+      "id": "step-email",
+      "order": 3,
+      "label": "Work email",
+      "selector": "#email",
+      "action": "type",
+      "value": "{{contact_email}}",
+      "presenterNote": "Invites go to this address.",
+      "typingDelayMs": 30,
+      "selectorB": "#work-email",
+      "valueB": ""
+    },
+    {
+      "id": "step-plan",
+      "order": 4,
+      "label": "Choose the plan",
+      "selector": "#plan",
+      "action": "select",
+      "value": "{{plan}}",
+      "presenterNote": "Enterprise unlocks SSO and audit logs.",
+      "typingDelayMs": 40,
+      "selectorB": "#tier",
+      "valueB": ""
+    },
+    {
+      "id": "step-seats",
+      "order": 5,
+      "label": "Seat count",
+      "selector": "#seats",
+      "action": "type",
+      "value": "{{seats}}",
+      "presenterNote": "",
+      "typingDelayMs": 80,
+      "selectorB": "#licenses",
+      "valueB": ""
+    },
+    {
+      "id": "step-submit",
+      "order": 6,
+      "label": "Create the account",
+      "selector": "[data-testid=\"create-account\"]",
+      "action": "click",
+      "value": "",
+      "presenterNote": "One click and the workspace is provisioned.",
+      "typingDelayMs": 40,
+      "selectorB": "#create-btn",
+      "valueB": ""
+    },
+    {
+      "id": "step-result",
+      "order": 7,
+      "label": "Confirmation",
+      "selector": "[data-testid=\"result\"]",
+      "action": "highlight_only",
+      "value": "",
+      "presenterNote": "Everything we typed is reflected here.",
+      "typingDelayMs": 40,
+      "selectorB": "#confirmation",
+      "valueB": ""
+    }
+  ],
+  "mode": "compare",
+  "targetUrlB": "http://localhost:8000/sample-v2",
+  "browsers": {
+    "A": "chrome",
+    "B": "chrome"
+  }
+}

@@ -9,7 +9,7 @@ from typing import Any, Awaitable, Callable
 from playwright.async_api import BrowserContext, Page, Playwright, async_playwright
 
 from . import dom_scripts
-from .models import Step
+from .models import LaunchTarget, Step
 
 log = logging.getLogger("spotlit.browsers")
 
@@ -21,10 +21,39 @@ BROWSER_CATALOG = {
     "chromium": "Chromium",
 }
 
+LAUNCH_MODES = ("cross", "compare", "single")
+
+
+def parse_launch(msg: dict[str, Any], default_channels: list[str]) -> tuple[str, list[LaunchTarget]]:
+    """Build launch targets from a ``launch`` command.
+
+    cross: one URL in every default browser. compare: side A and side B, each with its own
+    browser and URL. single: one browser, full width.
+    """
+    mode = msg.get("mode") or "cross"
+    if mode not in LAUNCH_MODES:
+        raise ValueError(f"Unknown launch mode: {mode}")
+    if msg.get("targets"):
+        targets = [LaunchTarget.model_validate(t) for t in msg["targets"]]
+    else:
+        url = (msg.get("url") or "").strip()
+        targets = [LaunchTarget(side=chr(65 + i), channel=c, url=url) for i, c in enumerate(default_channels)]
+    expected = {"single": 1, "compare": 2}.get(mode)
+    if not targets or (expected and len(targets) != expected) or len({t.side for t in targets}) != len(targets):
+        raise ValueError(f"{mode} mode needs {expected or 'at least one'} browser target(s)")
+    for t in targets:
+        if t.channel not in BROWSER_CATALOG:
+            raise ValueError(f"Unsupported browser: {t.channel}")
+        t.url = t.url.strip()
+    if mode == "compare" and not all(t.url for t in targets):
+        raise ValueError("Compare mode needs a URL for both app A and app B")
+    return mode, sorted(targets, key=lambda t: t.side)
+
 
 @dataclass
 class BrowserSession:
     channel: str
+    side: str
     label: str
     context: BrowserContext
     user_data_dir: str
@@ -43,6 +72,7 @@ class BrowserManager:
         self._pw: Playwright | None = None
         self.sessions: list[BrowserSession] = []
         self.pick_mode = False
+        self.mode: str = "cross"
         self.lock = asyncio.Lock()
         self.screen_width = int(os.getenv("SCREEN_WIDTH", "1920"))
         self.screen_height = int(os.getenv("SCREEN_HEIGHT", "1080"))
@@ -58,8 +88,9 @@ class BrowserManager:
         return {
             "launched": self.launched,
             "pickMode": self.pick_mode,
+            "mode": self.mode,
             "browsers": [
-                {"channel": s.channel, "label": s.label, "url": s.page.url if s.page else None}
+                {"channel": s.channel, "side": s.side, "label": s.label, "url": s.page.url if s.page else None}
                 for s in self.sessions
             ],
         }
@@ -69,33 +100,35 @@ class BrowserManager:
             self._pw = await async_playwright().start()
         return self._pw
 
-    async def launch(self, url: str) -> list[dict[str, Any]]:
+    async def launch(self, mode: str, targets: list[LaunchTarget]) -> list[dict[str, Any]]:
         await self.close()
+        self.mode = mode
         pw = await self._ensure_playwright()
-        count = max(1, len(self.channels))
-        width = self.screen_width // count
+        width = self.screen_width // len(targets)
+        labels = [_session_label(mode, t) for t in targets]
         results = await asyncio.gather(
-            *[self._launch_one(pw, channel, i * width, width) for i, channel in enumerate(self.channels)],
+            *[self._launch_one(pw, t, label, i * width, width) for i, (t, label) in enumerate(zip(targets, labels))],
             return_exceptions=True,
         )
         report = []
-        for channel, result in zip(self.channels, results):
-            label = BROWSER_CATALOG.get(channel, channel)
+        for target, label, result in zip(targets, labels, results):
             if isinstance(result, BaseException):
-                log.exception("Failed to launch %s", channel, exc_info=result)
+                log.exception("Failed to launch %s", target.channel, exc_info=result)
                 report.append({"browser": label, "ok": False, "error": _short_error(result)})
             else:
                 self.sessions.append(result)
                 report.append({"browser": label, "ok": True})
-        if self.sessions and url:
-            report_nav = await self.navigate(url)
+        urls = {t.side: t.url for t in targets if t.url}
+        if self.sessions and urls:
+            report_nav = await self.navigate(urls)
             for item in report:
                 nav = next((n for n in report_nav if n["browser"] == item["browser"]), None)
                 if nav and not nav["ok"]:
                     item.update(ok=False, error=nav["error"])
         return report
 
-    async def _launch_one(self, pw: Playwright, channel: str, x: int, width: int) -> BrowserSession:
+    async def _launch_one(self, pw: Playwright, target: LaunchTarget, label: str, x: int, width: int) -> BrowserSession:
+        channel = target.channel
         user_data_dir = tempfile.mkdtemp(prefix=f"spotlit-{channel}-")
         try:
             context = await pw.chromium.launch_persistent_context(
@@ -120,7 +153,8 @@ class BrowserManager:
             raise
         session = BrowserSession(
             channel=channel,
-            label=BROWSER_CATALOG.get(channel, channel),
+            side=target.side,
+            label=label,
             context=context,
             user_data_dir=user_data_dir,
         )
@@ -148,6 +182,7 @@ class BrowserManager:
             {
                 "type": "element_picked",
                 "browser": session.label if session else "unknown",
+                "side": session.side if session else None,
                 "selector": payload.get("selector", ""),
                 "meta": payload.get("meta", {}),
             }
@@ -183,12 +218,14 @@ class BrowserManager:
 
         return list(await asyncio.gather(*[run(s) for s in self.sessions]))
 
-    async def navigate(self, url: str) -> list[dict[str, Any]]:
-        if "://" not in url:
-            url = f"https://{url}"
+    async def navigate(self, urls: dict[str, str]) -> list[dict[str, Any]]:
+        """Open ``urls[side]`` in each browser; sides without their own URL use side A's."""
 
-        async def go(_: BrowserSession, page: Page) -> None:
-            await page.goto(url, wait_until="domcontentloaded", timeout=30000)
+        async def go(session: BrowserSession, page: Page) -> None:
+            url = urls.get(session.side) or urls.get("A") or ""
+            if not url:
+                raise ValueError("No URL")
+            await page.goto(_with_scheme(url), wait_until="domcontentloaded", timeout=30000)
             await page.bring_to_front()
 
         return await self._for_each(go)
@@ -214,18 +251,19 @@ class BrowserManager:
     async def run_step(self, step: Step, step_number: int) -> list[dict[str, Any]]:
         """Run an already-interpolated step on every browser concurrently."""
 
-        async def run(_: BrowserSession, page: Page) -> None:
+        async def run(session: BrowserSession, page: Page) -> None:
+            # In compare mode, app B may have its own selector/value; blank falls back to A's.
+            side_b = self.mode == "compare" and session.side == "B"
+            selector = (step.selectorB if side_b else "") or step.selector
+            value = (step.valueB if side_b else "") or step.value
             if step.action == "navigate":
                 await _safe_evaluate(page, dom_scripts.CLEAR_SPOTLIGHT_JS)
-                target = step.value or step.selector
-                if "://" not in target:
-                    target = f"https://{target}"
-                await page.goto(target, wait_until="domcontentloaded", timeout=30000)
+                await page.goto(_with_scheme(value or selector), wait_until="domcontentloaded", timeout=30000)
                 return
 
-            if not step.selector:
+            if not selector:
                 raise ValueError("Step has no selector")
-            locator = page.locator(step.selector).first
+            locator = page.locator(selector).first
             await locator.wait_for(state="visible", timeout=self.step_timeout_ms)
             await locator.evaluate(
                 dom_scripts.SPOTLIGHT_JS,
@@ -237,14 +275,14 @@ class BrowserManager:
                 await locator.fill("", timeout=self.step_timeout_ms)
                 await locator.focus(timeout=self.step_timeout_ms)
                 # Type one character per call so cancelling (Stop) halts typing immediately.
-                for char in step.value:
+                for char in value:
                     await page.keyboard.type(char)
                     await asyncio.sleep(step.typingDelayMs / 1000)
                 await locator.evaluate(dom_scripts.DISPATCH_INPUT_EVENTS_JS)
             elif step.action == "click":
                 await locator.click(timeout=self.step_timeout_ms)
             elif step.action == "select":
-                await locator.select_option(step.value, timeout=self.step_timeout_ms)
+                await locator.select_option(value, timeout=self.step_timeout_ms)
 
         return await self._for_each(run)
 
@@ -255,6 +293,15 @@ async def _safe_evaluate(target: Any, script: str, arg: Any = None) -> Any:
     except Exception as exc:  # noqa: BLE001 - pages may be navigating
         log.debug("evaluate skipped: %s", exc)
         return None
+
+
+def _with_scheme(url: str) -> str:
+    return url if "://" in url else f"https://{url}"
+
+
+def _session_label(mode: str, target: LaunchTarget) -> str:
+    name = BROWSER_CATALOG.get(target.channel, target.channel)
+    return f"App {target.side} · {name}" if mode == "compare" else name
 
 
 def _short_error(exc: BaseException) -> str:
