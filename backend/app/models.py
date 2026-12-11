@@ -13,10 +13,10 @@ class Step(BaseModel):
     order: int = 0
     label: str = ""
     selector: str = ""
-    selectorB: str = ""
+    selectorB: str | None = None
     action: StepAction = "highlight_only"
     value: str = ""
-    valueB: str = ""
+    valueB: str | None = None
     presenterNote: str = ""
     typingDelayMs: int = Field(default=40, ge=0, le=2000)
 
@@ -39,7 +39,8 @@ def resolve_step(step: Step, variables: dict[str, str]) -> Step:
             "value": interpolate(step.value, variables),
             "presenterNote": interpolate(step.presenterNote, variables),
             "selector": interpolate(step.selector, variables),
-            "valueB": interpolate(step.valueB, variables),
-            "selectorB": interpolate(step.selectorB, variables),
+            # Blank means "same as app A"; keep that distinct from an override that resolves to "".
+            "valueB": interpolate(step.valueB, variables) if step.valueB else None,
+            "selectorB": interpolate(step.selectorB, variables) if step.selectorB else None,
         }
     )

@@ -268,8 +268,8 @@ class BrowserManager:
         async def run(session: BrowserSession, page: Page) -> None:
             # In compare mode, app B may have its own selector/value; blank falls back to A's.
             side_b = self.mode == "compare" and session.side == "B"
-            selector = (step.selectorB if side_b else "") or step.selector
-            value = (step.valueB if side_b else "") or step.value
+            selector = step.selectorB if side_b and step.selectorB is not None else step.selector
+            value = step.valueB if side_b and step.valueB is not None else step.value
             if step.action == "navigate":
                 await _safe_evaluate(page, dom_scripts.CLEAR_SPOTLIGHT_JS)
                 await page.goto(_with_scheme(value or selector), wait_until="domcontentloaded", timeout=30000)

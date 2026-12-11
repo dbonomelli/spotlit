@@ -49,3 +49,9 @@ def test_side_b_fields_are_interpolated():
     step = Step(id="1", action="type", selectorB="#{{f}}", valueB="{{name}} 2.0")
     resolved = resolve_step(step, {"f": "org-name", "name": "Acme"})
     assert resolved.selectorB == "#org-name" and resolved.valueB == "Acme 2.0"
+
+
+def test_side_b_override_resolving_to_empty_stays_an_override():
+    resolved = resolve_step(Step(id="1", value="a", valueB="{{empty}}"), {"empty": ""})
+    assert resolved.valueB == ""
+    assert resolve_step(Step(id="1", value="a", valueB=""), {}).valueB is None
