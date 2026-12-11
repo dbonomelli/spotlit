@@ -68,6 +68,9 @@ export default function App() {
           break;
         }
         case 'autoplay_finished':
+          setStepStates((prev) =>
+            Object.fromEntries(Object.entries(prev).filter(([, run]) => run.state !== 'running')),
+          );
           addLog(msg.completed ? 'success' : 'info', msg.completed ? 'Auto-play finished.' : 'Auto-play ended.');
           break;
         case 'log':
