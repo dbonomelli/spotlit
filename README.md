@@ -1,0 +1,99 @@
+# Spotlit
+
+Spotlit is a local-first live demo runner. You build a step-by-step script against a real web app, feed it your own input values, and play it back in **Google Chrome and Microsoft Edge at the same time**. Each step gets a spotlight highlight and a presenter callout.
+
+- No database, no API keys. Scripts live in the browser tab and are saved/loaded as `.json` files.
+- No browser extensions. Both browsers run inside Docker on a virtual display, and the control panel embeds them through noVNC.
+- One tab (`http://localhost:3000`) to build, control and watch the demo.
+
+## Quick start
+
+```bash
+docker compose up --build
+```
+
+Open <http://localhost:3000>.
+
+1. Click **Launch Browsers**. Chrome opens on the left and Edge on the right, both at the target URL. The default target is a bundled sample form at `http://localhost:8000/sample`.
+2. Click **Pick Element**, then click inputs or buttons in either browser. Each click adds a step with a generated selector. Click the button again to stop picking.
+3. Edit each step's action, value (supports `{{variables}}`), presenter note and typing speed.
+4. Set values in the **Variables** panel, e.g. `company_name = Acme Corp`.
+5. Use **Next Step** to present step by step, or **Auto-Play All**. Use **Clear Highlights** / reset to start over.
+6. Use **Export JSON** to save the script and **Import JSON** to load it again. Try [`examples/sample-demo.json`](examples/sample-demo.json).
+
+> The image installs Google Chrome and Microsoft Edge, which ship for `linux/amd64` only. On Apple Silicon, Docker runs them under emulation, which is slower.
+
+## Ports
+
+| Port | Service |
+| ---- | ------- |
+| 3000 | Control panel (React, served by nginx; proxies `/ws`, `/api` and `/novnc/` to the backend) |
+| 8000 | Backend (FastAPI + WebSocket + Playwright), sample page at `/sample` |
+| 6080 | noVNC viewer for the virtual display (also available at `http://localhost:3000/novnc/vnc.html`) |
+
+Host ports can be changed with `FRONTEND_PORT`, `BACKEND_PORT` and `NOVNC_PORT`, e.g. `NOVNC_PORT=6081 docker compose up --build`. The control panel reaches noVNC through its own proxy, so changing these ports needs no other changes.
+
+## Step format
+
+```json
+{
+  "id": "step-company",
+  "order": 1,
+  "label": "Enter Enterprise Account Name",
+  "selector": "[data-testid=\"company-name\"]",
+  "action": "type",
+  "value": "{{company_name}}",
+  "presenterNote": "Start with the customer's legal entity name.",
+  "typingDelayMs": 40
+}
+```
+
+| Action | Behavior |
+| ------ | -------- |
+| `type` | Spotlight, clear the field, type `value` character by character, then dispatch `input`/`change` |
+| `click` | Spotlight, then click |
+| `select` | Spotlight, then select the option whose value or label matches `value` |
+| `highlight_only` | Spotlight and callout only |
+| `navigate` | Open the URL in `value` in both browsers |
+
+The picker builds selectors in this priority order: `data-testid` (and similar test attributes), `id`, `name`, `aria-label`, `placeholder`, then a CSS path. A selector is only used if it matches exactly one element. Selectors can be any [Playwright selector](https://playwright.dev/python/docs/selectors) and can be edited by hand.
+
+A demo file has this shape: `{ "spotlitVersion": 1, "name", "targetUrl", "variables": { "key": "value" }, "steps": [...] }`.
+
+## Configuration
+
+Set these environment variables on the `backend` service:
+
+| Variable | Default | Description |
+| -------- | ------- | ----------- |
+| `BROWSERS` | `chrome,msedge` | Comma-separated Playwright channels to launch side by side (`chromium` also works) |
+| `SCREEN_WIDTH` / `SCREEN_HEIGHT` | `1920` / `1080` | Virtual display size |
+| `STEP_TIMEOUT_MS` | `10000` | How long to wait for a step's element to become visible |
+| `SPOTLIGHT_LEAD_MS` | `700` | Pause between highlighting an element and acting on it |
+
+Frontend build-time overrides: `VITE_NOVNC_URL` and `VITE_WS_URL`.
+
+## Development
+
+```bash
+# Backend (requires a display; easiest inside the container)
+cd backend && pip install -r requirements-dev.txt && pytest
+
+# Frontend with hot reload, proxying to a backend on :8000
+cd frontend && npm install && npm run dev
+```
+
+## Layout
+
+```text
+backend/
+  app/main.py             FastAPI routes, WebSocket command handling, auto-play
+  app/browser_manager.py  Chrome + Edge Playwright lifecycle, concurrent step execution
+  app/dom_scripts.py      Injected element picker and spotlight scripts
+  app/static/sample.html  Sample form for trying Spotlit
+frontend/src/
+  App.tsx                 Layout and demo state
+  components/             ControlHeader, VariablesBar, StepList, BrowserViewport
+  hooks/useDemoSocket.ts  WebSocket connection with auto-reconnect
+  lib/demo.ts             Step helpers, interpolation, JSON import/export
+```

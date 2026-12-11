@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Acme CRM · New Enterprise Account</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #0f172a; }
+    header { background: #1e293b; color: #fff; padding: 14px 24px; font-weight: 700; display: flex; gap: 10px; align-items: center; }
+    header span { color: #38bdf8; }
+    main { max-width: 640px; margin: 32px auto; background: #fff; border-radius: 12px; padding: 28px; box-shadow: 0 4px 20px rgba(15,23,42,.08); }
+    h1 { margin: 0 0 4px; font-size: 22px; }
+    p.sub { margin: 0 0 24px; color: #64748b; }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 16px 0 6px; }
+    input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    button { margin-top: 24px; background: #2563eb; color: #fff; border: 0; border-radius: 8px; padding: 12px 18px; font-size: 15px; font-weight: 600; cursor: pointer; }
+    #result { display: none; margin-top: 20px; padding: 14px; background: #ecfdf5; border: 1px solid #10b981; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <header>Acme <span>CRM</span></header>
+  <main>
+    <h1>New Enterprise Account</h1>
+    <p class="sub">Sample page bundled with Spotlit for trying the picker and playback.</p>
+    <form id="account-form">
+      <label for="company">Company name</label>
+      <input id="company" name="company" data-testid="company-name" placeholder="e.g. Acme Corp" />
+      <div class="row">
+        <div>
+          <label for="contact">Primary contact</label>
+          <input id="contact" name="contact" placeholder="Full name" />
+        </div>
+        <div>
+          <label for="email">Work email</label>
+          <input id="email" name="email" type="email" placeholder="name@company.com" />
+        </div>
+      </div>
+      <label for="plan">Plan</label>
+      <select id="plan" name="plan">
+        <option value="">Choose a plan…</option>
+        <option value="starter">Starter</option>
+        <option value="growth">Growth</option>
+        <option value="enterprise">Enterprise</option>
+      </select>
+      <label for="seats">Seats</label>
+      <input id="seats" name="seats" type="number" min="1" placeholder="50" />
+      <label for="notes">Notes</label>
+      <textarea id="notes" name="notes" rows="3" placeholder="Anything the onboarding team should know"></textarea>
+      <button type="submit" data-testid="create-account">Create account</button>
+    </form>
+    <div id="result" data-testid="result"></div>
+  </main>
+  <script>
+    document.getElementById('account-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target));
+      const result = document.getElementById('result');
+      result.style.display = 'block';
+      result.textContent = `Account created for ${data.company || '—'} (${data.plan || 'no plan'}, ${data.seats || 0} seats). Contact: ${data.contact || '—'} <${data.email || '—'}>`;
+    });
+  </script>
+</body>
+</html>

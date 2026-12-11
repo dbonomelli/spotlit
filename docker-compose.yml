@@ -1,0 +1,26 @@
+services:
+  backend:
+    build: ./backend
+    platform: linux/amd64
+    shm_size: "2gb"
+    environment:
+      SCREEN_WIDTH: ${SCREEN_WIDTH:-1920}
+      SCREEN_HEIGHT: ${SCREEN_HEIGHT:-1080}
+      BROWSERS: ${BROWSERS:-chrome,msedge}
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+      - "${NOVNC_PORT:-6080}:6080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      - backend
+    restart: unless-stopped
