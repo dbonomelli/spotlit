@@ -1,0 +1,7 @@
+session.screen0.toolbar.visible: false
+session.screen0.slit.autoHide: true
+session.screen0.workspaces: 1
+session.screen0.defaultDeco: NONE
+session.screen0.focusModel: MouseFocus
+session.screen0.allowRemoteActions: true
+session.styleFile: /usr/share/fluxbox/styles/Emerge
