@@ -196,12 +196,12 @@ class BrowserManager:
     async def set_pick_mode(self, enabled: bool) -> list[dict[str, Any]]:
         self.pick_mode = enabled
 
+        # Main frame only: playback resolves selectors against the top document.
         async def apply(_: BrowserSession, page: Page) -> None:
-            for frame in page.frames:
-                if enabled:
-                    await _safe_evaluate(frame, dom_scripts.PICKER_ENABLE_JS, dom_scripts.PICKER_BINDING)
-                else:
-                    await _safe_evaluate(frame, dom_scripts.PICKER_DISABLE_JS)
+            if enabled:
+                await _safe_evaluate(page, dom_scripts.PICKER_ENABLE_JS, dom_scripts.PICKER_BINDING)
+            else:
+                await _safe_evaluate(page, dom_scripts.PICKER_DISABLE_JS)
 
         return await self._for_each(apply)
 

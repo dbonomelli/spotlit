@@ -56,7 +56,7 @@ Ports are bound to `127.0.0.1` only, because the control panel and the noVNC vie
 | `highlight_only` | Spotlight and callout only |
 | `navigate` | Open the URL in `value` in both browsers |
 
-The picker builds selectors in this priority order: `data-testid` (and similar test attributes), `id`, `name`, `aria-label`, `placeholder`, then a CSS path. A selector is only used if it matches exactly one element. Selectors can be any [Playwright selector](https://playwright.dev/python/docs/selectors) and can be edited by hand.
+The picker builds selectors in this priority order: `data-testid` (and similar test attributes), `id`, `name`, `aria-label`, `placeholder`, then a CSS path. A selector is only used if it matches exactly one element. Elements inside iframes can't be picked. Selectors can be any [Playwright selector](https://playwright.dev/python/docs/selectors) and can be edited by hand.
 
 A demo file has this shape: `{ "spotlitVersion": 1, "name", "targetUrl", "variables": { "key": "value" }, "steps": [...] }`.
 
