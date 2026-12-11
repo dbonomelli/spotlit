@@ -66,12 +66,20 @@ export default function App() {
               addLog('success', `App B selector for step ${target.order}: ${msg.selector}`);
             } else {
               const step = { ...stepFromPick(msg.selector, msg.meta), selector: '', selectorB: msg.selector };
+              lastPickedId.current = step.id;
               setSteps((prev) => [...prev, step]);
               addLog('warning', `Added a step with only an app B selector (${msg.selector}); pick it in app A too.`);
             }
             break;
           }
           const step = stepFromPick(msg.selector, msg.meta);
+          const bOnly = current.find((s) => s.id === lastPickedId.current && !s.selector && s.selectorB);
+          if (mode === 'compare' && bOnly) {
+            const { label, action } = step;
+            setSteps((prev) => prev.map((s) => (s.id === bOnly.id ? { ...s, label, action, selector: msg.selector } : s)));
+            addLog('success', `App A selector for step ${bOnly.order}: ${msg.selector}`);
+            break;
+          }
           lastPickedId.current = step.id;
           setSteps((prev) => [...prev, step]);
           addLog('success', `Captured ${msg.selector} from ${msg.browser}`);
