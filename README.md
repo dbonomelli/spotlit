@@ -66,7 +66,7 @@ Set these environment variables on the `backend` service:
 
 | Variable | Default | Description |
 | -------- | ------- | ----------- |
-| `BROWSERS` | `chrome,msedge` | Comma-separated Playwright channels to launch side by side (`chromium` also works) |
+| `BROWSERS` | `chrome,msedge` | Comma-separated Playwright channels to launch side by side. `chromium` also works if you add `chromium` to the `playwright install` line in `backend/Dockerfile` |
 | `SCREEN_WIDTH` / `SCREEN_HEIGHT` | `1920` / `1080` | Virtual display size |
 | `STEP_TIMEOUT_MS` | `10000` | How long to wait for a step's element to become visible |
 | `SPOTLIGHT_LEAD_MS` | `700` | Pause between highlighting an element and acting on it |
