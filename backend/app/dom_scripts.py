@@ -151,6 +151,10 @@ PICKER_ENABLE_JS = r"""
   document.addEventListener('click', onClick, true);
   events.forEach((ev) => document.addEventListener(ev, block, true));
   document.documentElement.style.cursor = 'crosshair';
+  // Iframes can't be picked; make clicks land on the iframe element so the picker swallows them.
+  const frameGuard = document.createElement('style');
+  frameGuard.textContent = 'iframe { pointer-events: none !important; }';
+  document.documentElement.appendChild(frameGuard);
 
   window.__spotlitPicker = {
     disable() {
@@ -159,6 +163,7 @@ PICKER_ENABLE_JS = r"""
       events.forEach((ev) => document.removeEventListener(ev, block, true));
       box.remove();
       tip.remove();
+      frameGuard.remove();
       document.documentElement.style.cursor = '';
       delete window.__spotlitPicker;
     },
