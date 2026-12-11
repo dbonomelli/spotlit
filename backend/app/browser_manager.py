@@ -140,6 +140,8 @@ class BrowserManager:
         page.on("domcontentloaded", lambda _: asyncio.ensure_future(on_load()))
 
     async def _on_element_picked(self, source: dict[str, Any], payload: dict[str, Any]) -> None:
+        if not self.pick_mode:
+            return
         page = source.get("page")
         session = next((s for s in self.sessions if page in s.context.pages), None)
         await self._broadcast(
