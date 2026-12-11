@@ -96,7 +96,10 @@ export default function App() {
     const currentId = steps[currentIndex]?.id;
     const moved = currentId ? next.findIndex((s) => s.id === currentId) : -1;
     if (moved >= 0) setCurrentIndex(moved);
-    else if (currentIndex >= steps.length) setCurrentIndex(next.length);
+    else if (currentIndex >= steps.length) {
+      const firstNew = next.findIndex((s) => !steps.some((o) => o.id === s.id));
+      setCurrentIndex(firstNew >= 0 ? firstNew : next.length);
+    }
     else {
       const removedBefore = steps.slice(0, currentIndex).filter((s) => !next.some((n) => n.id === s.id)).length;
       setCurrentIndex(Math.min(currentIndex - removedBefore, next.length));
