@@ -75,8 +75,7 @@ export default function App() {
           const step = stepFromPick(msg.selector, msg.meta);
           const bOnly = current.find((s) => s.id === lastPickedId.current && !s.selector && s.selectorB);
           if (mode === 'compare' && bOnly) {
-            const { label, action } = step;
-            setSteps((prev) => prev.map((s) => (s.id === bOnly.id ? { ...s, label, action, selector: msg.selector } : s)));
+            setSteps((prev) => prev.map((s) => (s.id === bOnly.id ? { ...s, selector: msg.selector } : s)));
             addLog('success', `App A selector for step ${bOnly.order}: ${msg.selector}`);
             break;
           }
