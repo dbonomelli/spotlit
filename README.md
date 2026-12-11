@@ -31,7 +31,7 @@ Open <http://localhost:3000>.
 | 8000 | Backend (FastAPI + WebSocket + Playwright), sample page at `/sample` |
 | 6080 | noVNC viewer for the virtual display (also available at `http://localhost:3000/novnc/vnc.html`) |
 
-Host ports can be changed with `FRONTEND_PORT`, `BACKEND_PORT` and `NOVNC_PORT`, e.g. `NOVNC_PORT=6081 docker compose up --build`. The control panel reaches noVNC through its own proxy, so changing these ports needs no other changes.
+Ports are bound to `127.0.0.1` only, because the control panel and the noVNC viewer have no authentication. Set `BIND_ADDRESS=0.0.0.0` only on a trusted network. Host ports can be changed with `FRONTEND_PORT`, `BACKEND_PORT` and `NOVNC_PORT`, e.g. `NOVNC_PORT=6081 docker compose up --build`. The control panel reaches noVNC through its own proxy, so changing these ports needs no other changes.
 
 ## Step format
 

@@ -8,8 +8,8 @@ services:
       SCREEN_HEIGHT: ${SCREEN_HEIGHT:-1080}
       BROWSERS: ${BROWSERS:-chrome,msedge}
     ports:
-      - "${BACKEND_PORT:-8000}:8000"
-      - "${NOVNC_PORT:-6080}:6080"
+      - "${BIND_ADDRESS:-127.0.0.1}:${BACKEND_PORT:-8000}:8000"
+      - "${BIND_ADDRESS:-127.0.0.1}:${NOVNC_PORT:-6080}:6080"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/health"]
       interval: 10s
@@ -20,7 +20,7 @@ services:
   frontend:
     build: ./frontend
     ports:
-      - "${FRONTEND_PORT:-3000}:3000"
+      - "${BIND_ADDRESS:-127.0.0.1}:${FRONTEND_PORT:-3000}:3000"
     depends_on:
       - backend
     restart: unless-stopped
