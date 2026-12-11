@@ -88,6 +88,19 @@ export default function App() {
     send({ type: 'run_step', step, index, variables: vars });
   };
 
+  // Keep the playhead on the same step when steps are reordered or deleted.
+  const editSteps = (next: DemoStep[]) => {
+    const currentId = steps[currentIndex]?.id;
+    const moved = currentId ? next.findIndex((s) => s.id === currentId) : -1;
+    if (moved >= 0) setCurrentIndex(moved);
+    else if (currentIndex >= steps.length) setCurrentIndex(next.length);
+    else {
+      const removedBefore = steps.slice(0, currentIndex).filter((s) => !next.some((n) => n.id === s.id)).length;
+      setCurrentIndex(Math.min(currentIndex - removedBefore, next.length));
+    }
+    setSteps(next);
+  };
+
   const reset = () => {
     setCurrentIndex(0);
     setStepStates({});
@@ -166,7 +179,7 @@ export default function App() {
               stepStates={stepStates}
               variables={vars}
               canRun={connected && status.launched && !status.running && !status.autoplay}
-              onChange={setSteps}
+              onChange={editSteps}
               onAdd={() => setSteps((prev) => [...prev, newStep({ label: `Step ${prev.length + 1}` })])}
               onRun={runStep}
               onSelect={setCurrentIndex}
