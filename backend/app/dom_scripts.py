@@ -76,6 +76,9 @@ PICKER_ENABLE_JS = r"""
     return '';
   };
 
+  // Only button-like inputs expose their value; never leak typed field contents.
+  const buttonLike = (el) => el.tagName === 'INPUT' && ['button', 'submit', 'reset'].includes((el.type || '').toLowerCase());
+
   const metadata = (el) => ({
     tag: el.tagName.toLowerCase(),
     type: el.getAttribute('type') || '',
@@ -84,7 +87,7 @@ PICKER_ENABLE_JS = r"""
     placeholder: el.getAttribute('placeholder') || '',
     ariaLabel: el.getAttribute('aria-label') || '',
     labelText: labelFor(el).slice(0, 80),
-    text: (el.innerText || el.value || '').trim().slice(0, 80),
+    text: (buttonLike(el) ? el.value || '' : el.innerText || '').trim().slice(0, 80),
     url: location.href,
   });
 
