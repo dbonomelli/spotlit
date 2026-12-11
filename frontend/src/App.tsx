@@ -162,6 +162,8 @@ export default function App() {
       const script = parseScript(JSON.parse(await file.text()));
       setDemoName(script.name);
       setSession((prev) => sessionFromScript(script, prev));
+      if (status.launched && script.mode && script.mode !== status.mode)
+        addLog('warning', `This demo uses ${script.mode} mode. Close and relaunch the browsers to play it that way.`);
       setVariables(recordToVariables(script.variables));
       setSteps(script.steps);
       setCurrentIndex(0);
