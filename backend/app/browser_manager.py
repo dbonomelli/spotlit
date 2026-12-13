@@ -149,7 +149,6 @@ class BrowserManager:
                     "--disable-dev-shm-usage",
                     "--disable-gpu",
                     "--disable-gpu-sandbox",
-                    "--disable-software-rasterizer",
                     "--hide-crash-restore-bubble",
                 ],
             )
