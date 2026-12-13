@@ -147,6 +147,9 @@ class BrowserManager:
                     "--disable-features=Translate,msEdgeSidebarV2,msHubApps,msImplicitSignin",
                     "--disable-infobars",
                     "--disable-dev-shm-usage",
+                    "--disable-gpu",
+                    "--disable-gpu-sandbox",
+                    "--disable-software-rasterizer",
                     "--hide-crash-restore-bubble",
                 ],
             )
